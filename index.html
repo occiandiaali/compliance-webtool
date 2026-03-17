@@ -1,0 +1,273 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="description"
+      content="Mission-critical compliance tool. Snapshoot documents, webpages, and more, using only a URL"
+    />
+    <!-- <link rel="icon" type="image/svg+xml" href="./assets/applogo.svg" /> -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Compliance Tool</title>
+    <style>
+      body {
+        font-family: Arial, Helvetica, sans-serif;
+
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        height: 94vh; /* Full viewport height */
+        background-color: rgb(247, 237, 224);
+      }
+      .input-div {
+        max-width: 480px;
+        width: 100%;
+        margin: 0 auto;
+      }
+      #snapshotForm {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 6px;
+        margin: 6px;
+        width: 100%;
+        height: 150px;
+        background-color: rgb(190, 185, 194);
+      }
+      #urlInput {
+        max-width: 200px;
+        padding: 6px;
+      }
+      .result-div {
+        max-width: 600px;
+        width: 100%;
+        max-height: 600px;
+        height: 100%;
+      }
+
+      #captureBtn {
+        background-color: black;
+        color: white;
+        border: none;
+        padding: 6px;
+        margin: 4px;
+      }
+      #captureBtn:hover {
+        background-color: white;
+        color: black;
+        border: 1px solid black;
+        cursor: pointer;
+      }
+      #waiting {
+        display: none;
+      }
+      #working {
+        display: none;
+      }
+      #not-right {
+        display: none;
+        font-size: smaller;
+        color: gray;
+      }
+      .result-div {
+        /* width: 400px;
+        height: 400px; */
+        width: 100%;
+        height: 100%;
+        margin: 0 auto;
+      }
+
+      /* Modal */
+
+      #modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        animation: slide-down 0.3s ease;
+        animation-fill-mode: forwards;
+        transform: translateY(-100%);
+      }
+
+      @keyframes slide-down {
+        from {
+          transform: translateY(-100%);
+        }
+        to {
+          transform: translateY(0);
+        }
+      }
+
+      .modal {
+        max-width: 480px;
+        height: 98vh;
+        margin: 0 auto;
+        background-color: #ffff;
+        border-radius: 5px;
+        padding: 0rem 1.2rem;
+        animation: scale-up-center 0.4s cubic-bezier(0.39, 0.575, 0.565, 1) both;
+      }
+
+      @keyframes scale-up-center {
+        0% {
+          transform: scale(0.5);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      .close-icon {
+        font-size: 3rem;
+        text-align: right;
+        cursor: pointer;
+        color: red;
+      }
+
+      .modal-content {
+        text-align: center;
+        padding-top: 0.3rem;
+        background-color: rgb(224, 224, 233);
+        /* overflow: scroll; */
+      }
+
+      #download-screenshot,
+      #download-pdf {
+        font-size: small;
+        margin: 4px;
+      }
+
+      @media screen and (max-width: 600px) {
+        /* .result-div {
+          width: 324px;
+        } */
+
+        .modal {
+          max-width: 320px;
+
+          padding: 0rem 0.6rem;
+        }
+        /* .modal-content {
+          overflow-y: scroll;
+        } */
+      }
+    </style>
+  </head>
+  <body>
+    <div class="input-div">
+      <h2>Snap a Website</h2>
+      <form id="snapshotForm">
+        <input
+          type="text"
+          name="url"
+          id="urlInput"
+          placeholder="Enter URL"
+          style="width: 300px"
+        />
+        <button id="captureBtn" type="submit">Capture</button>
+      </form>
+    </div>
+
+    <div class="result-div">
+      <div id="waiting">Please, wait...</div>
+      <div id="working">Working...</div>
+      <div id="not-right">This is taking longer than expected...</div>
+      <!-- <div id="result"></div> -->
+    </div>
+    <div id="modal-overlay">
+      <div class="modal" id="modal">
+        <div>
+          <div class="modal-close-button close-icon">&times;</div>
+        </div>
+        <div class="modal-content">
+          <p class="modal-content-subheading" id="download-screenshot"></p>
+          <p class="modal-content-subheading" id="download-pdf"></p>
+          <div id="result"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const modalOverlay = document.getElementById("modal-overlay");
+      const modalClose = document.querySelector(".modal-close-button");
+
+      modalClose.addEventListener("click", (event) => {
+        document.getElementById("not-right").style.display = "none";
+        modalOverlay.style.display = "none";
+      });
+      document
+        .getElementById("snapshotForm")
+        .addEventListener("submit", async (e) => {
+          if (document.getElementById("urlInput").value.length < 1) {
+            alert("Enter a valid URL!");
+            return;
+          }
+          e.preventDefault();
+
+          document.getElementById("waiting").style.display = "block";
+          setTimeout(() => {
+            document.getElementById("working").style.display = "block";
+          }, 5000);
+          setTimeout(() => {
+            document.getElementById("not-right").style.display = "block";
+          }, 15000);
+          const url = document.getElementById("urlInput").value;
+
+          const response = await fetch("/snapshot", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url }),
+          });
+
+          const data = await response.json();
+          // console.log("Meta ", data.metadata);
+
+          if (data) {
+            document.getElementById("waiting").style.display = "none";
+            document.getElementById("working").style.display = "none";
+
+            // Show screenshot preview
+            const img = document.createElement("img");
+            img.src = "data:image/png;base64," + data.screenshot;
+            // img.style.maxWidth = "600px";
+
+            // img.style.maxHeight = "600px";
+            document.getElementById("result").innerHTML = "";
+            document.getElementById("result").appendChild(img);
+            document.getElementById("result").style.overflow = "scroll";
+
+            modalOverlay.style.display = "block";
+
+            // Download links
+            const screenshotLink = document.createElement("a");
+            screenshotLink.href = "data:image/png;base64," + data.screenshot;
+            screenshotLink.download = "snapshot.png";
+            screenshotLink.textContent = "Download Screenshot";
+
+            const pdfLink = document.createElement("a");
+            pdfLink.href = "data:application/pdf;base64," + data.pdf;
+            pdfLink.download = "snapshot.pdf";
+            pdfLink.textContent = "Download PDF";
+
+            // document
+            //   .getElementById("result")
+            //   .appendChild(document.createElement("br"));
+            document
+              .getElementById("download-screenshot")
+              .appendChild(screenshotLink);
+
+            document.getElementById("download-pdf").appendChild(pdfLink);
+            //  document.getElementById("result").appendChild(screenshotLink);
+            // document
+            //   .getElementById("result")
+            //   .appendChild(document.createElement("br"));
+            // document.getElementById("result").appendChild(pdfLink);
+          }
+        });
+    </script>
+  </body>
+</html>
